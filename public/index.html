@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBudget | 스마트 지출 분석 & 예산 관리</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- 인증 화면 -->
+  <div id="auth-view" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand-logo">
+        <span class="logo-dot"></span>
+        <h1>SmartBudget</h1>
+      </div>
+      <p class="auth-subtitle">한눈에 보는 스마트 지출 분석 & 월 예산 관리</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" type="button">로그인</button>
+        <button id="tab-register" class="tab-btn" type="button">회원가입</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div id="name-field" class="form-group hidden">
+          <label for="auth-name">이름</label>
+          <input type="text" id="auth-name" placeholder="전세정" />
+        </div>
+        <div class="form-group">
+          <label for="auth-email">이메일</label>
+          <input type="email" id="auth-email" placeholder="example@email.com" required />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">비밀번호</label>
+          <input type="password" id="auth-password" placeholder="4자 이상 입력" required />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">로그인</button>
+      </form>
+
+      <div class="demo-box">
+        <p>빠른 시연 및 체험을 위한 테스트 계정</p>
+        <button id="demo-login-btn" class="btn btn-outline btn-full" type="button">
+          전세정 계정으로 바로 시작하기 (sejeong@budget.kr)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 대시보드 화면 -->
+  <div id="app-view" class="app-wrapper hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <span class="brand-name">SmartBudget</span>
+      </div>
+      <div class="topbar-center">
+        <button id="prev-month-btn" class="icon-btn" title="이전 달">&lt;</button>
+        <input type="month" id="month-picker" class="month-input" />
+        <button id="next-month-btn" class="icon-btn" title="다음 달">&gt;</button>
+      </div>
+      <div class="topbar-right">
+        <span id="user-greeting" class="user-name"></span>
+        <button id="export-csv-btn" class="btn btn-secondary btn-sm">CSV 내보내기</button>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">로그아웃</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 예산 초과 경고 배너 -->
+      <div id="budget-alert-banner" class="alert-banner hidden">
+        <span>⚠️ 이번 달 설정 예산을 초과했습니다! 지출 내역을 점검해보세요.</span>
+      </div>
+
+      <!-- 상단 통계 카드 -->
+      <section class="summary-grid">
+        <div class="card stat-card">
+          <span class="stat-label">이번 달 총 수입</span>
+          <strong id="stat-income" class="stat-value income">0원</strong>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">이번 달 총 지출</span>
+          <strong id="stat-expense" class="stat-value expense">0원</strong>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">순수익 (잔액)</span>
+          <strong id="stat-balance" class="stat-value">0원</strong>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-header-row">
+            <span class="stat-label">월 예산 소진율</span>
+            <button id="edit-budget-btn" class="link-btn" type="button">예산 설정</button>
+          </div>
+          <strong id="stat-budget-pct" class="stat-value">0%</strong>
+          <div class="progress-track">
+            <div id="budget-progress-bar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <small id="stat-budget-detail" class="stat-sub">예산 0원 중 0원 사용</small>
+        </div>
+      </section>
+
+      <!-- 차트 영역 -->
+      <section class="charts-grid">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h2>카테고리별 지출 비율</h2>
+          </div>
+          <div class="chart-body">
+            <canvas id="category-chart"></canvas>
+            <p id="category-empty" class="empty-chart hidden">이번 달 지출 내역이 없습니다.</p>
+          </div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header">
+            <h2>최근 6개월 수입 / 지출 추이</h2>
+          </div>
+          <div class="chart-body">
+            <canvas id="trend-chart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- 거래 내역 리스트 -->
+      <section class="card list-card">
+        <div class="list-header">
+          <h2>수입 / 지출 내역</h2>
+          <button id="add-tx-btn" class="btn btn-primary">+ 내역 추가</button>
+        </div>
+
+        <div class="filter-bar">
+          <select id="filter-type" class="input-control">
+            <option value="all">전체 구분</option>
+            <option value="expense">지출</option>
+            <option value="income">수입</option>
+          </select>
+          <select id="filter-category" class="input-control">
+            <option value="all">전체 카테고리</option>
+            <option value="식비">식비</option>
+            <option value="카페/간식">카페/간식</option>
+            <option value="교통">교통</option>
+            <option value="쇼핑">쇼핑</option>
+            <option value="주거/통신">주거/통신</option>
+            <option value="문화/여가">문화/여가</option>
+            <option value="의료/건강">의료/건강</option>
+            <option value="급여">급여</option>
+            <option value="부수입">부수입</option>
+            <option value="용돈/기타">용돈/기타</option>
+          </select>
+          <input type="text" id="filter-search" class="input-control search-input" placeholder="메모 또는 카테고리 검색..." />
+        </div>
+
+        <div class="table-wrap">
+          <table class="tx-table">
+            <thead>
+              <tr>
+                <th>날짜</th>
+                <th>구분</th>
+                <th>카테고리</th>
+                <th>메모</th>
+                <th class="text-right">금액</th>
+                <th class="text-center">관리</th>
+              </tr>
+            </thead>
+            <tbody id="tx-tbody"></tbody>
+          </table>
+          <p id="tx-empty" class="empty-table hidden">조건에 맞는 내역이 없습니다.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 내역 추가/수정 모달 -->
+  <div id="tx-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">내역 추가</h3>
+        <button id="close-modal-btn" class="icon-btn">&times;</button>
+      </div>
+      <form id="tx-form" class="modal-form">
+        <input type="hidden" id="tx-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>구분</label>
+            <select id="tx-type" class="input-control" required>
+              <option value="expense">지출</option>
+              <option value="income">수입</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>날짜</label>
+            <input type="date" id="tx-date" class="input-control" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>카테고리</label>
+            <select id="tx-category" class="input-control" required>
+              <option value="식비">식비</option>
+              <option value="카페/간식">카페/간식</option>
+              <option value="교통">교통</option>
+              <option value="쇼핑">쇼핑</option>
+              <option value="주거/통신">주거/통신</option>
+              <option value="문화/여가">문화/여가</option>
+              <option value="의료/건강">의료/건강</option>
+              <option value="급여">급여</option>
+              <option value="부수입">부수입</option>
+              <option value="용돈/기타">용돈/기타</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>금액 (원)</label>
+            <input type="number" id="tx-amount" class="input-control" min="1" placeholder="15000" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>메모</label>
+          <input type="text" id="tx-memo" class="input-control" placeholder="예: 점심 식사, 교통비 등" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-modal-btn" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 월 예산 설정 모달 -->
+  <div id="budget-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>월 예산 설정</h3>
+        <button id="close-budget-btn" class="icon-btn">&times;</button>
+      </div>
+      <form id="budget-form" class="modal-form">
+        <div class="form-group">
+          <label for="budget-input">목표 월 예산 (원)</label>
+          <input type="number" id="budget-input" class="input-control" min="0" step="10000" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-budget-btn" class="btn btn-ghost">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "smart-budget-app",
+  "version": "1.0.0",
+  "description": "스마트 지출 분석 & 예산 관리 대시보드 (Node.js + Express + SQLite)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "sql.js": "^1.10.3"
+  }
+}
