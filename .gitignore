@@ -3,3 +3,6 @@ node_modules/
 *.pem
 data/
 .DS_Store
+GEMINI.md
+.antigravityignore
+

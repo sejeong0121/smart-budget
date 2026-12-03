@@ -66,12 +66,28 @@ router.get('/me', authMiddleware, (req, res) => {
 });
 
 router.put('/budget', authMiddleware, (req, res) => {
-  const budget = Number(req.body.monthly_budget);
+  const budget = Math.round(Number(req.body.monthly_budget));
   if (!Number.isFinite(budget) || budget < 0) {
     return res.status(400).json({ error: '올바른 예산 금액을 입력해주세요.' });
   }
-  runQuery('UPDATE users SET monthly_budget = ? WHERE id = ?', [Math.round(budget), req.user.id]);
-  res.json({ monthly_budget: Math.round(budget) });
+
+  const rawMonth = req.body.month;
+  if (rawMonth !== undefined && rawMonth !== null && String(rawMonth).trim() !== '') {
+    const month = String(rawMonth).trim();
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      return res.status(400).json({ error: '올바른 월(YYYY-MM) 형식을 입력해주세요.' });
+    }
+    runQuery(
+      `INSERT INTO monthly_budgets (user_id, month, amount)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id, month) DO UPDATE SET amount = excluded.amount`,
+      [req.user.id, month, budget]
+    );
+    return res.json({ month, monthly_budget: budget });
+  }
+
+  runQuery('UPDATE users SET monthly_budget = ? WHERE id = ?', [budget, req.user.id]);
+  res.json({ monthly_budget: budget });
 });
 
 module.exports = router;
